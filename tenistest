@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cuestionario de Tenis</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Roboto', sans-serif; background: #f0f2f5; margin: 0; padding: 20px; }
+  h1, h2 { text-align: center; color: #333; }
+  .container { max-width: 900px; margin: auto; }
+  .card { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin-bottom: 20px; }
+  .question { margin-bottom: 15px; }
+  select, button { padding: 10px 15px; font-size: 16px; border-radius: 8px; border: 1px solid #ccc; }
+  button { background: #4CAF50; color: white; cursor: pointer; border: none; transition: 0.3s; }
+  button:hover { background: #45a049; }
+  input[type="radio"] { margin-right: 10px; }
+  #result { font-size: 1.2em; font-weight: 500; text-align: center; background: #e0ffe0; padding: 15px; border-radius: 10px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>Cuestionario de Tenis</h1>
+
+<div id="language-section" class="card">
+  <h2>Selecciona tu idioma / Choose your language / Choisissez votre langue / Scegli la lingua / Wähle deine Sprache</h2>
+  <select id="language">
+    <option value="es">Español</option>
+    <option value="en">English</option>
+    <option value="fr">Français</option>
+    <option value="it">Italiano</option>
+    <option value="de">Deutsch</option>
+  </select>
+  <br><br>
+  <button onclick="startQuiz()">Empezar / Start / Commencer / Iniziare / Starten</button>
+</div>
+
+<div id="quiz-section" class="hidden">
+  <form id="quiz-form"></form>
+  <button onclick="calculateResult()">Enviar / Submit / Envoyer / Inviare / Senden</button>
+</div>
+
+<div id="result-section" class="hidden card">
+  <h2>Resultado / Result / Résultat / Risultato / Ergebnis</h2>
+  <p id="result"></p>
+</div>
+</div>
+
+<script>
+const questions = {
+  es: [
+    {q: "Saque", opts: ["Apenas consigo meter la pelota en juego.","Puedo sacar lento y regular, pero sin control de direcciones.","Saco con consistencia, a veces varío direcciones pero sin potencia.","Tengo un saque fiable y ocasionalmente saco puntos directos.","Puedo variar efecto, potencia y dirección con regularidad.","Uso mi saque como un arma clara para ganar puntos."]},
+    {q: "Resto de saque", opts: ["Solo consigo devolverlo si es lento.","Lo devuelvo a menudo, pero sin control ni profundidad.","Lo devuelvo con control si no es muy fuerte.","Devuelvo la mayoría con dirección y cierta agresividad.","Puedo restar profundo y con estrategia.","El resto es un arma para tomar la iniciativa del punto."]},
+    {q: "Peloteo desde el fondo", opts: ["Apenas mantengo 2–3 golpes seguidos.","Mantengo intercambios cortos si la bola viene lenta.","Mantengo intercambios largos, aunque sin mucha potencia.","Mantengo intercambios largos con buena consistencia.","Puedo cambiar ritmo, efecto y dirección con intención.","Domino los intercambios y dicto el punto desde el fondo."]},
+    {q: "Juego en la red", opts: ["No subo a la red o fallo voleas fáciles.","Subo pocas veces, solo si la bola es muy clara.","Ejecuto voleas básicas, pero sin seguridad.","Puedo volear de forma consistente y cerrar puntos.","Juego en la red con confianza y variedad.","La red es una parte clave de mi juego ofensivo."]},
+    {q: "Estrategia y táctica", opts: ["Juego por instinto, sin plan claro.","Intento colocar la bola, pero sin mucha intención.","Pienso en mantener la bola en juego y esperar fallos.","Intento abrir la pista y aprovechar golpes fuertes.","Me adapto al rival, cambiando ritmo y estrategias.","Construyo los puntos con táctica clara y consistente."]},
+    {q: "Condición física y mental", opts: ["Me canso rápido y me desconcentro fácilmente.","Juego partidos cortos, pero me cuesta mantener intensidad.","Mantengo ritmo moderado en partidos de entrenamiento.","Aguanto partidos completos con buena actitud.","Juego con intensidad física y mental sostenida.","Me mantengo fuerte en partidos largos y decisivos."]}
+  ],
+  en: [
+    {q: "Serve", opts: ["I can barely get the ball in play.","I can serve slowly and regularly, but without control of direction.","I serve consistently, sometimes changing direction but with little power.","I have a reliable serve and occasionally win points directly.","I can vary spin, power, and direction regularly.","My serve is a clear weapon to win points."]},
+    {q: "Return of serve", opts: ["I can only return slow serves.","I often return, but without control or depth.","I return with control if the serve is not very strong.","I return most serves with direction and some aggressiveness.","I can return deep and with strategy.","My return is a weapon to take the initiative in the point."]},
+    {q: "Baseline rally", opts: ["I can barely keep 2–3 shots in a row.","I keep short rallies if the ball is slow.","I maintain longer rallies, but with little power.","I maintain long rallies with good consistency.","I can change pace, spin, and direction intentionally.","I dominate rallies and dictate points from the baseline."]},
+    {q: "Net play", opts: ["I don’t go to the net or miss easy volleys.","I only go to the net if the ball is very clear.","I execute basic volleys, but without security.","I can volley consistently and finish points.","I play confidently at the net with variety.","The net is a key part of my offensive game."]},
+    {q: "Strategy and tactics", opts: ["I play by instinct, without a clear plan.","I try to place the ball, but without much intention.","I focus on keeping the ball in play and waiting for errors.","I try to open the court and take advantage of strong shots.","I adapt to my opponent, changing rhythm and strategies.","I build points with a clear and consistent tactic."]},
+    {q: "Physical and mental condition", opts: ["I get tired quickly and lose focus easily.","I can play short matches, but struggle to maintain intensity.","I maintain a moderate pace in practice matches.","I can play full matches with good attitude.","I play with sustained physical and mental intensity.","I stay strong in long and decisive matches."]}
+  ],
+  fr: [
+    {q:"Service", opts:["J’ai du mal à mettre la balle en jeu.","Je peux servir lentement et régulièrement, mais sans contrôler la direction.","Je sers régulièrement, parfois en variant la direction mais sans puissance.","Mon service est fiable et je gagne parfois des points directs.","Je peux varier l’effet, la puissance et la direction régulièrement.","Mon service est une arme claire pour gagner des points."]},
+    {q:"Retour de service", opts:["Je ne renvoie que les services lents.","Je renvoie souvent, mais sans contrôle ni profondeur.","Je renvoie avec contrôle si le service n’est pas trop fort.","Je renvoie la plupart des services avec direction et un peu d’agressivité.","Je peux renvoyer profond et de manière stratégique.","Mon retour est une arme pour prendre l’initiative du point."]},
+    {q:"Échanges du fond du court", opts:["J’ai du mal à tenir plus de 2–3 coups d’affilée.","Je tiens de courts échanges si la balle est lente.","Je tiens de plus longs échanges, mais sans puissance.","Je tiens de longs échanges avec bonne régularité.","Je peux varier le rythme, l’effet et la direction intentionnellement.","Je domine les échanges et dicte le point depuis le fond du court."]},
+    {q:"Jeu au filet", opts:["Je ne monte pas au filet ou je rate des volées faciles.","Je monte rarement, seulement si la balle est très claire.","J’exécute des volées basiques, mais sans sécurité.","Je peux voler régulièrement et conclure les points.","Je joue au filet avec confiance et variété.","Le filet est une partie clé de mon jeu offensif."]},
+    {q:"Stratégie et tactique", opts:["Je joue par instinct, sans plan clair.","J’essaie de placer la balle, mais sans grande intention.","Je cherche à garder la balle en jeu en attendant les fautes.","J’essaie d’ouvrir le court et de profiter de mes coups forts.","Je m’adapte à l’adversaire, en changeant rythme et stratégies.","Je construis les points avec une tactique claire et régulière."]},
+    {q:"Condition physique et mentale", opts:["Je me fatigue vite et je perds facilement ma concentration.","Je peux jouer de courts matchs, mais j’ai du mal à garder l’intensité.","Je maintiens un rythme modéré à l’entraînement.","Je tiens des matchs complets avec une bonne attitude.","Je joue avec intensité physique et mentale soutenue.","Je reste fort dans les matchs longs et décisifs."]}
+  ],
+  it: [
+    {q:"Servizio", opts:["Riesco a malapena a mettere la palla in gioco.","Posso servire piano e regolare, ma senza controllo della direzione.","Servo con costanza, a volte variando direzione ma senza potenza.","Ho un servizio affidabile e occasionalmente faccio punti diretti.","Posso variare effetto, potenza e direzione con regolarità.","Il mio servizio è un’arma chiara per vincere punti."]},
+    {q:"Risposta al servizio", opts:["Riesco a rispondere solo a servizi lenti.","Rispondo spesso, ma senza controllo o profondità.","Rispondo con controllo se il servizio non è troppo forte.","Rispondo alla maggior parte dei servizi con direzione e un po’ di aggressività.","Posso rispondere profondo e con strategia.","La mia risposta è un’arma per prendere l’iniziativa del punto."]},
+    {q:"Scambi da fondo campo", opts:["Riesco a malapena a tenere 2–3 colpi di fila.","Tengo scambi brevi se la palla è lenta.","Mantengo scambi più lunghi, ma senza potenza.","Mantengo scambi lunghi con buona costanza.","Posso variare ritmo, effetto e direzione intenzionalmente.","Domino gli scambi e imposto il punto dal fondo."]},
+    {q:"Gioco a rete", opts:["Non salgo mai a rete o sbaglio volée facili.","Salgo raramente a rete, solo se la palla è molto chiara.","Eseguo volée di base, ma senza sicurezza.","Posso fare volée consistenti e chiudere i punti.","Gioco a rete con fiducia e varietà.","La rete è una parte chiave del mio gioco offensivo."]},
+    {q:"Strategia e tattica", opts:["Gioco d’istinto, senza un piano chiaro.","Cerco di piazzare la palla, ma senza molta intenzione.","Cerco di mantenere la palla in gioco aspettando errori.","Cerco di aprire il campo e sfruttare i colpi forti.","Mi adatto all’avversario, cambiando ritmo e strategie.","Costruisco i punti con una tattica chiara e coerente."]},
+    {q:"Condizione fisica e mentale", opts:["Mi stanco rapidamente e perdo facilmente la concentrazione.","Gioco partite brevi, ma faccio fatica a mantenere intensità.","Mantengo un ritmo moderato negli allenamenti.","Reggo partite complete con buon atteggiamento.","Gioco con intensità fisica e mentale sostenuta.","Rimango forte nelle partite lunghe e decisive."]}
+  ],
+  de: [
+    {q:"Aufschlag", opts:["Ich bringe den Ball kaum ins Spiel.","Ich kann langsam und regelmäßig aufschlagen, aber ohne Richtungs­kontrolle.","Ich schlage konstant, manchmal mit Richtungswechsel, aber ohne Kraft.","Ich habe einen zuverlässigen Aufschlag und gewinne gelegentlich direkte Punkte.","Ich kann regelmäßig Spin, Kraft und Richtung variieren.","Mein Aufschlag ist eine klare Waffe, um Punkte zu gewinnen."]},
+    {q:"Rückschlag", opts:["Ich kann nur langsame Aufschläge zurückschlagen.","Ich returniere oft, aber ohne Kontrolle oder Tiefe.","Ich returniere kontrolliert, wenn der Aufschlag nicht zu stark ist.","Ich returniere die meisten Aufschläge mit Richtung und etwas Aggressivität.","Ich kann tief und strategisch returnieren.","Mein Rückschlag ist eine Waffe, um die Initiative im Punkt zu übernehmen."]},
+    {q:"Grundlinienspiel", opts:["Ich halte kaum mehr als 2–3 Schläge durch.","Ich halte kurze Ballwechsel, wenn der Ball langsam ist.","Ich halte längere Ballwechsel, aber ohne Kraft.","Ich halte lange Ballwechsel mit guter Konstanz.","Ich kann Tempo, Spin und Richtung gezielt variieren.","Ich dominiere Ballwechsel und bestimme den Punkt von der Grundlinie."]},
+    {q:"Netzspiel", opts:["Ich gehe nicht ans Netz oder verfehle leichte Volleys.","Ich gehe selten ans Netz, nur wenn der Ball sehr klar ist.","Ich spiele einfache Volleys, aber ohne Sicherheit.","Ich kann konstant volleyen und Punkte abschließen.","Ich spiele sicher und variabel am Netz.","Das Netz ist ein zentraler Teil meines Offensivspiels."]},
+    {q:"Strategie und Taktik", opts:["Ich spiele instinktiv, ohne klaren Plan.","Ich versuche den Ball zu platzieren, aber ohne klare Absicht.","Ich konzentriere mich darauf, den Ball im Spiel zu halten und auf Fehler zu warten.","Ich versuche, das Feld zu öffnen und starke Schläge auszunutzen.","Ich passe mich dem Gegner an, ändere Rhythmus und Strategien.","Ich baue Punkte mit klarer und konsequenter Taktik auf."]},
+    {q:"Kondition und mentale Stärke", opts:["Ich ermüde schnell und verliere leicht die Konzentration.","Ich spiele kurze Matches, habe aber Schwierigkeiten, die Intensität zu halten.","Ich halte ein moderates Tempo in Trainingsmatches.","Ich halte komplette Matches mit guter Einstellung durch.","Ich spiele mit anhaltender physischer und mentaler Intensität.","Ich bleibe in langen und entscheidenden Matches stark."]}
+  ]
+};
+
+function startQuiz() {
+  const lang = document.getElementById('language').value;
+  const quizForm = document.getElementById('quiz-form');
+  quizForm.innerHTML = '';
+  questions[lang].forEach((item, idx) => {
+    const div = document.createElement('div');
+    div.className = 'card question';
+    div.innerHTML = `<strong>${idx+1}. ${item.q}</strong><br>`;
+    item.opts.forEach((opt, i) => {
+      div.innerHTML += `<label><input type="radio" name="q${idx}" value="${i+1}" required> ${opt}</label><br>`;
+    });
+    quizForm.appendChild(div);
+  });
+  document.getElementById('language-section').classList.add('hidden');
+  document.getElementById('quiz-section').classList.remove('hidden');
+  window.scrollTo(0,0);
+}
+
+function calculateResult() {
+  const form = document.getElementById('quiz-form');
+  const formData = new FormData(form);
+  let total = 0, count = 0;
+  for (let value of formData.values()) { total += parseInt(value); count++; }
+  const level = (total / count).toFixed(1);
+
+  let description = "";
+  if (level < 2) description = "Nivel 1 – Principiante / Beginner / Débutant / Principiante / Anfänger";
+  else if (level < 3) description = "Nivel 2 – Básico / Basic / Basique / Base / Grundlegend";
+  else if (level < 4) description = "Nivel 3 – Intermedio Bajo / Lower Intermediate / Intermédiaire Bas / Intermedio Basso / Unteres Mittelstufe";
+  else if (level < 5) description = "Nivel 4 – Intermedio Alto / Upper Intermediate / Intermédiaire Supérieur / Intermedio Alto / Oberes Mittelstufe";
+  else if (level < 6) description = "Nivel 5 – Avanzado / Advanced / Avancé / Avanzato / Fortgeschritten";
+  else description = "Nivel 6 – Experto / Expert / Expert / Esperto / Experte";
+
+  document.getElementById('quiz-section').classList.add('hidden');
+  document.getElementById('result-section').classList.remove('hidden');
+  document.getElementById('result').innerText = `Tu nivel es: ${level}\n${description}`;
+  window.scrollTo(0,0);
+}
+</script>
+
+</body>
+</html>
